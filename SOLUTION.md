@@ -37,18 +37,37 @@
 | Date | YYYY-MM-DD |
 | Sources | Comma-separated source URLs |
 | Source Count | Number of distinct sources (2+ = cross-verified) |
+| Status | `Pending Review` / `Approved` / `Rejected` |
+| Notes | Operator notes |
+| Reviewed By | Who reviewed |
+| Reviewed At | Timestamp of review |
 
 ---
 
-## Automation (n8n)
+## Automation & Operator Review (n8n + Google Sheets)
 
-A lightweight n8n workflow handles scheduling and Google Sheets sync:
+A lightweight n8n workflow handles scheduling, pipeline trigger, and Google Sheets sync:
 
 - **Trigger:** manual or weekly schedule
 - **Run pipeline** → fetch + normalize + dedup → write CSV
 - **Push to Google Sheet** ([Tour Review Dashboard](https://docs.google.com/spreadsheets/d/1DOpzX-hrDO_w4ECjGJxAbs-9bG3ezi0RRpJ7SVQ2ap0)) for operator review
 
-This separates concerns: Python handles data logic, n8n handles orchestration and operator visibility - no developer needed to re-run or review data.
+**Review / Approve flow:**
+1. Pipeline runs → events land in Google Sheet with `Status = Pending Review`
+2. Operator opens the sheet, reviews each row - updates `Status` to `Approved` or `Rejected`, adds notes if needed
+3. Approved events are ready to publish; rejected ones are excluded from downstream use
+4. All changes are logged with `Reviewed By` + `Reviewed At` timestamp
+
+No developer needed at any step - the sheet is the operator interface.
+
+**Why this stack:**
+Chosen for speed of demo - Python for data logic, n8n to wire it together without boilerplate, Google Sheets as an instant operator UI with zero setup.
+
+**When to upgrade:**
+- Replace Google Sheets with **PostgreSQL** once data volume or query complexity grows
+- Add **Slack / email notifications** via n8n when a pipeline run completes or a new batch needs review
+- Add a **dashboard** (Metabase, Retool, or custom) for better data visualization and filtering
+- Add **role-based access** once multiple team members are reviewing data
 
 ---
 
